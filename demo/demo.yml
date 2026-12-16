@@ -1,0 +1,107 @@
+# Demo of the K8s ConfigMap Watcher (see Quick Start in the top-level README): the watcher keeps the parameter 'param'
+# of the OpenADS demo service (target ROS node) in sync with the ROS 2 parameters file in the ConfigMap
+# 'openads-demo-service-params'.
+
+# ROS 2 parameters file of the target ROS node, watched by the watcher (top-level key: name of the target ROS node)
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: openads-demo-service-params
+data:
+  params.yml: |
+    /openads_demo_service:
+      ros__parameters:
+        param: 1.0
+---
+# Target ROS node: OpenADS demo service (https://github.com/openads-project/openads_demo_service), logs every
+# change of 'param'
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: openads-demo-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: openads-demo-service
+  template:
+    metadata:
+      labels:
+        app: openads-demo-service
+    spec:
+      containers:
+        - name: openads-demo-service
+          image: ghcr.io/openads-project/openads_demo_service:v2.0.1
+          args: ["ros2", "launch", "openads_demo_service", "openads_demo_service_launch.py"]
+          env:
+            - name: RMW_IMPLEMENTATION
+              value: rmw_fastrtps_cpp
+            # UDP only: the pods do not share memory
+            - name: FASTDDS_BUILTIN_TRANSPORTS
+              value: UDPv4
+---
+# Identity of the watcher with permission to read and watch the ConfigMap (see doc/IMPLEMENTATION.md)
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: k8s-configmap-watcher
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: k8s-configmap-watcher
+rules:
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    resourceNames: ["openads-demo-service-params"]
+    verbs: ["get", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: k8s-configmap-watcher
+subjects:
+  - kind: ServiceAccount
+    name: k8s-configmap-watcher
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: k8s-configmap-watcher
+---
+# K8s ConfigMap Watcher
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: k8s-configmap-watcher
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: k8s-configmap-watcher
+  template:
+    metadata:
+      labels:
+        app: k8s-configmap-watcher
+    spec:
+      serviceAccountName: k8s-configmap-watcher
+      containers:
+        - name: k8s-configmap-watcher
+          image: ghcr.io/ika-rwth-aachen/k8s_configmap_watcher:v2.1.0
+          args:
+            - ros2
+            - run
+            - k8s_configmap_watcher
+            - k8s_configmap_watcher
+            - --ros-args
+            - -p
+            - configmap_name:=openads-demo-service-params
+            - -p
+            - ros_params_file_name:=params.yml
+            - -p
+            - target_ros_node:=/openads_demo_service
+          env:
+            - name: RMW_IMPLEMENTATION
+              value: rmw_fastrtps_cpp
+            # UDP only: the pods do not share memory
+            - name: FASTDDS_BUILTIN_TRANSPORTS
+              value: UDPv4

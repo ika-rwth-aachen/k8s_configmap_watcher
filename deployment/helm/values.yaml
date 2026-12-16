@@ -1,0 +1,23 @@
+openadservice:
+  name: k8s-configmap-watcher
+  image: ghcr.io/ika-rwth-aachen/k8s_configmap_watcher:v2.1.0
+  env:
+    # --- name ------
+    NAMESPACE: /
+    NAME: k8s_configmap_watcher
+    # --- other -----
+    LOG_LEVEL: info
+    USE_SIM_TIME: false
+    PARAMS: /docker-ros/ws/install/k8s_configmap_watcher/share/k8s_configmap_watcher/config/params.yml
+  args:
+  - /bin/bash
+  - -ic
+  - |
+    ros2 launch k8s_configmap_watcher k8s_configmap_watcher_launch.py \
+      namespace:=${NAMESPACE} \
+      name:=${NAME} \
+      log_level:=${LOG_LEVEL} \
+      use_sim_time:=${USE_SIM_TIME} \
+      params:=${PARAMS}
+  rosParamFileMountPath: /docker-ros/ws/install/k8s_configmap_watcher/share/k8s_configmap_watcher/config/params.yml
+  rosParamFileData: null

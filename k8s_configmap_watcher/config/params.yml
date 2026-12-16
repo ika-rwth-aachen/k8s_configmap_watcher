@@ -1,0 +1,22 @@
+/**/*:
+  ros__parameters:
+    # Kubernetes cluster configuration file (absolute or relative to the working directory); if empty, the environment
+    # variable KUBECONFIG, the in-cluster configuration (inside a Kubernetes pod) or ~/.kube/config is used
+    cluster_config: ""
+    # Kubernetes namespace to watch
+    namespace: "default"
+    # Name of the ConfigMap to watch
+    configmap_name: "configmap_name"
+    # Name of the ROS 2 parameters file in the ConfigMap to watch
+    ros_params_file_name: "params.yml"
+    # Name of the ROS 2 node to update parameters for (also contained in the ROS 2 parameters file).
+    # For namespaced nodes, both is accepted: "namespace/node_name" and "/namespace/node_name".
+    target_ros_node: "ros_node_name"
+    # Period to check whether the target ROS node is available and, without a working watch, to compare the ConfigMap
+    # with its parameters
+    period: 1.0
+    # Whether to watch the ConfigMap (Kubernetes watch API) and compare every change immediately
+    watch: true
+    # With a working watch: period to compare the ConfigMap with the parameters of the target ROS node without a change
+    # (e.g., for a missed event or a restarted target ROS node)
+    resync_period: 10.0

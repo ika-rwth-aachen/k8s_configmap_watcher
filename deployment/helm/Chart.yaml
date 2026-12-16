@@ -1,0 +1,9 @@
+apiVersion: v2
+name: k8s-configmap-watcher
+version: 2.1.0
+appVersion: 2.1.0
+description: ROS 2 node keeping the parameters of a target ROS 2 node in sync with a ROS 2 parameters file in a Kubernetes ConfigMap
+dependencies:
+  - repository: oci://ghcr.io/openads-project/openads-helm
+    name: openadservice
+    version: 1.3.2
